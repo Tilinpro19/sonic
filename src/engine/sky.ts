@@ -9,7 +9,7 @@ import type { Quality } from './textures';
 const W = 832, H = 256;
 export const SKY_W = W, SKY_H = H;
 /** Elevation (radians) of the bottom and top rows, and how many times the strip wraps 360°. */
-const EL_BOTTOM = -0.04, EL_TOP = 0.78, REPEAT = 2;
+const EL_BOTTOM = -0.04, EL_TOP = 0.78, REPEAT = 1;
 
 /** Texture coords (0..1) → world direction; the inverse of the mapping in the fragment shader. */
 export function skyDirection(u: number, v: number) {

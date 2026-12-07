@@ -356,9 +356,10 @@ function lookAtRacer() {
 /**
  * Standing / running animation (0-based <x>anN.bin). Measured on Sonic: san1 = 12-frame run cycle
  * with a bob, san5 = 36-frame idle, san2 = jump ball. The selector 0x421b3c is not decoded yet,
- * so other characters assume the same layout: run = anim 1, idle = their longest animation.
+ * so other characters assume the same layout: run = anim 1, idle = their longest animation. Only
+ * Sonic has a measured ball, so the others keep their run cycle while airborne or rolling.
  */
-const animsFor = (r: NonNullable<typeof racer>) => ({ run: 0, idle: r.idleAnim });
+const animsFor = (r: NonNullable<typeof racer>) => ({ run: 0, idle: r.idleAnim, ball: r.info.key === 'sonic' ? 1 : 0 });
 /** 3-2-1 before the start; the runner can't move and the clock waits. */
 const COUNTDOWN = 3 * 30;
 
@@ -598,7 +599,9 @@ function stepDrive(dt: number) {
   runner.pose(drive.clock.alpha, dPos, dDir);
   placeRacer(dPos, dDir, runner.up(dUp));
   const a = animsFor(racer);
-  const want = Math.abs(runner.speed) > 3 ? a.run : a.idle;
+  // Airborne or rolling (spin dash release, 0xa roll) shows the ball, as the original does.
+  const ball = !runner.grounded || (runner.orig.spin ?? 0) === 1;
+  const want = ball ? a.ball : Math.abs(runner.speed) > 3 ? a.run : a.idle;
   if (want !== drive.anim) { racer.ch.setAnim(want); drive.anim = want; ui.anim.value = String(want); }
 
   // Update rival visuals
@@ -713,7 +716,12 @@ async function begin(src: GameSource) {
   fileCache.clear();
   ui.start.hidden = true;
   await loadTrack(TRACKS[0]);
-  showMenu();
+  // Straight into the race, no start menu. Esc still opens the race menu (gameMode).
+  gameMode = true;
+  ui.panel.hidden = true;
+  ui.char.value = pick.char;
+  await loadCharacter();
+  await startDrive();
 }
 
 // ---------- race menu: pick character and track, Esc from the race comes back here ----------
